@@ -31,12 +31,15 @@ void imprimirMatriz(float *posX, float *posY);
 
 int main(void){
 	float posX = 2.5f;
-	float posY = 2.5f;
+	float posY = 5.5f;
 	float angulo = 0.0f;
+	printf("\033[2J");
 	while(1){
-		imprimirMatriz(&posX, &posY);
-		procesarEntrada(&posX, &posY, &angulo);
-		Sleep(2000);
+		if(procesarEntrada(&posX, &posY, &angulo)){
+			imprimirMatriz(&posX, &posY);
+			printf("Angulo: %f ", angulo);
+		}
+		Sleep(50);
 	}
 	return 0;
 }
@@ -45,6 +48,7 @@ int main(void){
 //                       Imprimir matriz
 //===========================================================
 void imprimirMatriz(float *posX, float *posY){
+	printf("\033[H");
 	for (int i = 0; i < MAPA_F; i++) {
 		for (int j = 0; j < MAPA_C; j++) {
 			if (i == (int)*posY && j == (int)*posX) {
@@ -63,10 +67,12 @@ void imprimirMatriz(float *posX, float *posY){
 //===========================================================
 //                 Controlador del teclado
 //===========================================================
+
+//Boolean
 int procesarEntrada(float *posX, float *posY, float *angulo){
 	char tecla = leerTecla();
 	//Si no se toco ninguna tecla
-	if(tecla == 0){ return 1;}
+	if(tecla == 0){ return 0;}
 	
 	//En función de la tecla tocada, avanzamos, retrocedemos o giramos hacia la derecha o izquierda, las formuulas las encontre en google(se me da mal el circulo trigonometrico)
 	if(tecla == 'a'){
