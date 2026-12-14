@@ -1,6 +1,5 @@
 #include <stdio.h>
 #include <math.h>
-#include <conio.h>
 #include <windows.h>
 #include "scanKey.h"
 
