@@ -57,8 +57,4 @@ gcc raycasting.c scanKey.c -o raycasting -lm
 
 ---
 
-## Known Issues / To-Do
 
-* Render the first frame right at startup (currently waits for the first keypress).
-* Connect `showMap()` to display the 2D minimap next to the 3D view.
-* Hide the terminal cursor (`\033[?25l`) so it doesn't blink on the corner.
