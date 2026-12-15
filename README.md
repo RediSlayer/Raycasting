@@ -53,7 +53,7 @@ gcc raycasting.c scanKey.c -o raycasting -lm
 ## Controls
 
 * **`W` / `S`**: Move forward / backward
-* **`A` / `D`**: Turn left / right
+* **`A` / `D`**: Move camera left / right
 
 ---
 
