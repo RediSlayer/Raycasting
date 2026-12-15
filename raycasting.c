@@ -1,168 +1,171 @@
 #include <stdio.h>
 #include <math.h>
-#include <windows.h>
+#include <windows.h> //Exclusive for windows
 #include "scanKey.h"
 
 //Macros
-#define ANCHO 100
+#define ANCHO 100 //It's the width
 #define ALTO 30
-#define MAPA_F 10
-#define MAPA_C 10
-#define FOV 1.0472f //pi/3
-
-int mapa[MAPA_F][MAPA_C]={
-			  {1,1,1,1,1,1,1,1,1,1},
-			  {1,0,0,1,0,0,0,0,0,1},
-			  {1,0,0,1,0,0,0,0,0,1},
-			  {1,0,0,1,0,0,0,0,0,1},
-			  {1,0,1,1,0,0,0,0,0,1},
-			  {1,0,0,0,0,0,0,0,0,1},
-			  {1,0,0,0,0,0,0,0,0,1},
-			  {1,0,0,0,0,0,0,0,0,1},
-			  {1,0,0,0,0,0,0,0,0,1},
-			  {1,1,1,1,1,1,1,1,1,1}
-			};
-
-//Cabecera de las funciones
-int procesarEntrada(float *posX, float *posY, float *angulo);
-char leerTecla(void);
-void imprimirMatriz(float *posX, float *posY);
-void lanzarRayos(float *posX, float *posY, float *angulo);
+#define MAP_F 10 //You can put 10 or 12
+#define MAP_C 10
+#define FOV 1.0472f //It's pi/3
 
 
+//I put 1 for the wall
+int map[MAP_F][MAP_C] ={{1,1,1,1,1,1,1,1,1,1},
+                        {1,0,1,0,0,0,0,0,0,1},
+                        {1,0,1,0,0,0,0,0,0,1},
+                        {1,0,1,1,1,1,1,0,0,1},
+                        {1,0,0,0,0,0,1,0,0,1},
+                        {1,0,0,0,0,0,1,0,0,1},
+                        {1,0,0,0,0,0,1,0,0,1},
+                        {1,0,0,0,0,0,1,0,0,1},
+                        {1,0,0,0,0,0,0,0,0,1},
+                        {1,1,1,1,1,1,1,1,1,1}
+                        };
+
+//Headers of the fonctions
+int entryProcess(float *posX, float *posY, float *angle);
+//leerTecla(void); is from scanKey,h
+void showMap(float *posX, float *posY);
+void rayCast(float *posX, float *posY, float *angle);
 
 int main(void){
-	float posX = 2.5f;
-	float posY = 5.5f;
-	float angulo = 0.0f;
-	procesarEntrada(&posX, &posY, &angulo);
-	imprimirMatriz(&posX, &posY);
-	while(1){
-		if(procesarEntrada(&posX, &posY, &angulo)){
-		    lanzarRayos(&posX, &posY, &angulo);
-			imprimirMatriz(&posX, &posY);
-		}
-		Sleep(50);
-	}
-	return 0;
+    float posX = 2.5f;
+    float posY = 5.5f;
+    float angle = 0.0f;
+    do{
+        if(entryProcess(&posX, &posY, &angle)){
+            rayCast(&posX, &posY, &angle);
+            //If u want to put the map, put it here
+        }
+        Sleep(30); //Thanks zeditor <3
+
+    }while(1);
+    return 0;
 }
 
 //===========================================================
-//                       Imprimir matriz
-//===========================================================
-void imprimirMatriz(float *posX, float *posY){
-	printf("\033[1;1H");
-	for (int i = 0; i < MAPA_F; i++) {
-		for (int j = 0; j < MAPA_C; j++) {
-			if (i == (int)*posY && j == (int)*posX) {
-				printf("P "); // Aquí estás tú
-			} else if (mapa[i][j] == 1) {
-				printf("# "); // Pared
-			} else {
-				printf(". "); // Suelo libre
-			}
-		}
-    printf("\n");
-	}
-}
-
-
-//===========================================================
-//                 Controlador del teclado
+//                         Show Map
 //===========================================================
 
-//Boolean
-int procesarEntrada(float *posX, float *posY, float *angulo){
-	char tecla = leerTecla();
-	//Si no se toco ninguna tecla
-	if(tecla == 0){ return 0;}
-
-	//En función de la tecla tocada, avanzamos, retrocedemos o giramos hacia la derecha o izquierda(la camara)
-	//Las formuulas las encontre en google(se me da mal el circulo trigonometrico)
-	if(tecla == 'a'){
-		*angulo -= 0.15f;
-	}
-	if(tecla == 'd'){
-		*angulo += 0.15f;
-	}
-	if(tecla == 'w'){
-		float nx = *posX + cosf(*angulo) * 0.25f;
-		float ny = *posY + sinf(*angulo) * 0.25f;
-		if (mapa[(int)ny][(int)nx] == 0) {
-			*posX = nx;
-			*posY = ny;
-		}
-	}
-	if(tecla == 's'){
-		float nx = *posX - cosf(*angulo) * 0.25f;
-		float ny = *posY - sinf(*angulo) * 0.25f;
-		if (mapa[(int)ny][(int)nx] == 0) {
-			*posX = nx;
-			*posY = ny;
-		}
-	}
-	return 1;
-}
-
-//===============================================================
-//                         Motor gráfico
-//===============================================================
-
-void lanzarRayos(float *posX, float *posY, float *angulo){
-    char pantalla[ALTO][ANCHO];
-    for(int i = 0; i < ANCHO; i++){
-        float anguloRayo = (*angulo - FOV / 2.0f) + ((float)i / (float)ANCHO) * FOV;
-        float distancia = 0.0f;
-        int choco = 0; //Boolean variable
-        float rayDirX = cosf(anguloRayo);
-        float rayDirY = sinf(anguloRayo);
-        while(!choco && distancia < 16.0f){ //Distancia maxima de vision ya que sqrt(10*10)environ 14, ponemos 16
-            distancia += 0.05f;
-            int testX = (int)(*posX + rayDirX * distancia);
-            int testY = (int)(*posY + rayDirY * distancia);
-
-            if(testX < 0 || testX >= MAPA_C || testY < 0 || testY >=MAPA_F){
-                choco = 1;
-                distancia = 16.0f;
-            }else if(mapa[testY][testX] > 0){
-                choco = 1;
-            }
-        }
-        float distCorregida = distancia * cosf(anguloRayo - *angulo);
-        if(distCorregida < 0.1f){
-            distCorregida = 0.1f;
-        }
-        int alturaMuro = (int)((float) ALTO / distCorregida);
-        //Para pintar el techo y el suelo
-        int techo = (ALTO / 2) - (alturaMuro/2);
-        int suelo = (ALTO/2) + (alturaMuro/2);
-
-        //To print on the terminal
-        char sombra;
-        if(distCorregida <= 2.5f){
-            sombra = '#'; //Near
-        }else if(distCorregida <= 5.0f){
-            sombra = '+'; //Not near, not far
-        }else if(distCorregida <= 9.0f){
-            sombra = ':'; //Lil bit far
-        }else{
-            sombra = '.'; //Too far
-        }
-        for(int j = 0; j < ALTO; j++){
-            if(j < techo){
-                pantalla[j][i] = ' ';
-            }else if(j >=techo && j <=suelo){
-                pantalla[j][i] = sombra;
+void showMap(float *posX, float *posY){
+    printf("\033[1;1H"); //I always have this problem, Zed dont know stdio.h
+    for (int i = 0; i < MAP_F; i++) {
+        for (int j = 0; j < MAP_C; j++){
+            if(i == (int)*posX && j == (int)*posY){
+                printf("P "); //P reveal your position
+            }else if(map[i][j] == 1){
+                printf("# "); //Walls
             }else{
-                pantalla[j][i] = '.';
+                printf(". "); //Empty cases
             }
         }
-     }
-    printf("\033[H");
-    for(int i = 0; i < ALTO; i++){
-        for (int j = 0; j < ANCHO; j++) {
-            putchar(pantalla[i][j]);
+        printf("\n"); //For enter in the next line
+    }
+}
+
+//===========================================================
+//                         Keyboard
+//===========================================================
+
+//It's a boolean expression
+int entryProcess(float *posX, float *posY, float *angle){
+    char key = leerTecla();
+    if(key == 0){
+        return 0;
+    }
+    if(key == 'a'){
+        *angle += -0.15f;
+    }
+
+    if(key == 'd'){
+        *angle += 0.15f;
+    }
+
+    if(key == 'w'){
+        float nx = *posX + cosf(*angle) * 0.25f; //Another zed, thanks
+        float ny = *posY + sinf(*angle) * 0.25f;
+        if(map[(int)ny][(int)nx] == 0){
+            *posX = nx;
+            *posY = ny;
         }
-        putchar('\n');
+    }
+
+    if(key == 's'){
+        float nx = *posX - cosf(*angle) * 0.25f; //Another zed, thanks
+        float ny = *posY - sinf(*angle) * 0.25f;
+        if(map[(int)ny][(int)nx] == 0){
+            *posX = nx;
+            *posY = ny;
+        }
+    }
+
+    return 1; //WASD wasn't pressed, so return false
+}
+
+//===========================================================
+//                         RayCast
+//===========================================================
+
+void rayCast(float *posX, float *posY, float *angle){
+    char screen[ALTO][ANCHO];
+    for (int i = 0; i < ANCHO; i++) {
+        float angleRay = (*angle - FOV / 2.0f) + ((float)i / (float)ANCHO) * FOV;
+        float distance = 0.0f;
+        int colision = 0; //Boolean Expression
+        float dx = cosf(angleRay);
+        float dy = sinf(angleRay);
+        while(!colision && distance < 16.0f){
+            distance += 0.05f;
+            int testX = (int)(*posX + dx * distance);
+            int testY = (int)(*posY + dy * distance);
+
+            if(testX < 0 || testX >= MAP_C || testY < 0 || testY >= MAP_F){
+                colision = 1;
+                distance = 16.0f;
+            }else if(map[testY][testX] > 0){
+                colision = 1;
+            }
+        }
+
+        //To make sure to dont get the eye fish we will do this
+        float distCorrect = distance * cosf(angleRay - *angle);
+        if(distCorrect < 0.1f){
+            distCorrect = 0.1f;
+        }
+
+        int maxWallHigh = (int)((float) ALTO / distCorrect);
+        //Now we will draw our POV
+        int ceilling = (ALTO / 2) - (maxWallHigh/2);
+        int floor = (ALTO / 2) + (maxWallHigh/2);
+
+        //Now the output
+        char shade;
+        if(distCorrect <= 2.5f){
+            shade = '#'; //When it's near of the player
+        }else if(distCorrect <= 5.0f){
+            shade = '+'; //Pretty near
+        }else if(distCorrect <= 9.0f){
+            shade = ':'; //Lil bit far
+        }else{
+            shade = '.'; //Far
+        }
+        for (int j = 0; j < ALTO; j++) {
+            if(j < ceilling){
+                screen[j][i] = ' ';
+            }else if(j >= ceilling && j <= floor){
+                screen[j][i] = shade;
+            }else{
+                screen[j][i] = '_';
+            }
+        }
+    }
+    printf("\033[H");
+    for (int x = 0; x < ALTO; x++) {
+        for (int y = 0; y < ANCHO; y++) {
+            putchar(screen[x][y]); //Thanks zed for this x92193
+        }
+        printf("\n");
     }
 }
