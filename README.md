@@ -1,4 +1,4 @@
-# ASCII 3D Raycasting in C
+# Pseudo 3D Raycasting in C
 
 A simple 3D raycasting engine built from scratch in C that turns a 2D matrix map into a real-time 3D view directly inside the terminal.
 
