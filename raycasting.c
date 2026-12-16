@@ -101,7 +101,7 @@ int entryProcess(float *posX, float *posY, float *angle){
         }
     }
 
-    return 1; //WASD wasn't pressed, so return false
+    return 1; 
 }
 
 //===========================================================
